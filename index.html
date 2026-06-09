@@ -1,0 +1,148 @@
+<!DOCTYPE html>
+<html lang="zh-CN">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<title>PromptKit — AI 提示词工具箱</title>
+<style>
+*{margin:0;padding:0;box-sizing:border-box}
+:root{--bg:#0d1117;--surface:#161b22;--border:#30363d;--text:#c9d1d9;--text2:#8b949e;--accent:#58a6ff;--green:#3fb950;--red:#f85149;--yellow:#d29922;--purple:#bc8cff}
+body{font-family:'Segoe UI',system-ui,sans-serif;background:var(--bg);color:var(--text);min-height:100vh}
+.privacy-badge{position:fixed;top:12px;right:12px;background:var(--surface);border:1px solid var(--border);border-radius:6px;padding:4px 10px;font-size:11px;color:var(--green);z-index:100}
+.privacy-badge::before{content:'🔒 '}
+header{padding:20px 24px 8px;text-align:center}
+header h1{font-size:24px;font-weight:700;margin-bottom:4px}
+header p{color:var(--text2);font-size:13px}
+.tabs{display:flex;justify-content:center;gap:4px;padding:8px 16px;flex-wrap:wrap}
+.tab{background:var(--surface);border:1px solid var(--border);border-radius:6px;padding:6px 14px;color:var(--text);font-size:12px;cursor:pointer;transition:.2s}
+.tab:hover{border-color:var(--accent)}.tab.active{background:var(--accent);color:#fff;border-color:var(--accent)}
+.container{max-width:1000px;margin:0 auto;padding:12px 16px}
+.section{background:var(--surface);border:1px solid var(--border);border-radius:8px;margin-bottom:12px;overflow:hidden}
+.section-title{padding:10px 14px;font-size:13px;font-weight:600;color:var(--accent);border-bottom:1px solid var(--border);display:flex;justify-content:space-between;align-items:center}
+.section-body{padding:14px}
+.search-bar{display:flex;gap:8px;margin-bottom:12px}
+.search-bar input{flex:1;background:var(--bg);border:1px solid var(--border);border-radius:6px;padding:8px 12px;color:var(--text);font-size:13px;outline:none}
+.search-bar input:focus{border-color:var(--accent)}
+.search-bar select{background:var(--surface);border:1px solid var(--border);border-radius:6px;padding:8px;color:var(--text);font-size:12px}
+.prompt-card{background:var(--bg);border:1px solid var(--border);border-radius:8px;padding:12px;margin-bottom:8px;cursor:pointer;transition:.2s}
+.prompt-card:hover{border-color:var(--accent)}
+.prompt-card.active{border-color:var(--accent);box-shadow:0 0 0 1px var(--accent)}
+.prompt-card .title{font-size:14px;font-weight:600;margin-bottom:4px;display:flex;align-items:center;gap:6px}
+.prompt-card .badge{font-size:10px;padding:2px 6px;border-radius:3px;background:rgba(88,166,255,.15);color:var(--accent)}
+.prompt-card .desc{font-size:12px;color:var(--text2);margin-bottom:6px}
+.prompt-card .tags{display:flex;gap:4px;flex-wrap:wrap}
+.prompt-card .tag{font-size:10px;padding:2px 6px;border-radius:3px;background:rgba(188,140,255,.12);color:var(--purple)}
+.editor-area{display:flex;flex-direction:column;gap:12px}
+.editor-area textarea{width:100%;min-height:200px;background:var(--bg);border:1px solid var(--border);border-radius:8px;padding:12px;color:var(--text);font-family:'Cascadia Code','Fira Code',Consolas,monospace;font-size:13px;line-height:1.6;resize:vertical;outline:none}
+.editor-area textarea:focus{border-color:var(--accent)}
+.var-form{display:grid;grid-template-columns:repeat(auto-fill,minmax(250px,1fr));gap:8px}
+.var-group label{display:block;font-size:11px;color:var(--accent);margin-bottom:3px}
+.var-group input,.var-group textarea{width:100%;background:var(--bg);border:1px solid var(--border);border-radius:4px;padding:6px 8px;color:var(--text);font-size:12px;outline:none;font-family:inherit}
+.var-group textarea{min-height:50px;resize:vertical}
+.stats-bar{display:flex;gap:16px;font-size:12px;color:var(--text2);padding:8px 0;flex-wrap:wrap}
+.stats-bar span{display:flex;align-items:center;gap:4px}
+button.primary{background:var(--accent);border:none;color:#fff;padding:8px 16px;border-radius:6px;cursor:pointer;font-size:12px}
+button.primary:hover{opacity:.85}
+button.secondary{background:var(--surface);border:1px solid var(--border);color:var(--text);padding:6px 12px;border-radius:6px;cursor:pointer;font-size:12px}
+button.secondary:hover{border-color:var(--accent)}
+.btn-row{display:flex;gap:8px;flex-wrap:wrap}
+.tips-list{list-style:none}
+.tips-list li{padding:6px 0;border-bottom:1px solid var(--border);font-size:12px;display:flex;gap:8px}
+.tips-list li:last-child{border-bottom:none}
+.tips-list .tip-icon{color:var(--yellow);flex-shrink:0}
+.preview-box{background:var(--bg);border:1px solid var(--border);border-radius:8px;padding:12px;font-size:13px;line-height:1.6;white-space:pre-wrap;word-break:break-all;max-height:400px;overflow:auto;font-family:inherit}
+footer{text-align:center;padding:12px;font-size:11px;color:var(--text2);border-top:1px solid var(--border);margin-top:16px}
+.hidden{display:none!important}
+@media(max-width:768px){.var-form{grid-template-columns:1fr}}</style>
+</head>
+<body>
+<div class="privacy-badge">零网络请求 · 数据不离开浏览器</div>
+<header><h1>🧠 PromptKit</h1><p>AI 提示词工具箱 — 模板 · 变量 · 优化 · 估算</p></header>
+<div class="tabs">
+<div class="tab active" data-tab="templates" onclick="switchTab('templates')">📚 模板库</div>
+<div class="tab" data-tab="editor" onclick="switchTab('editor')">✏️ 编辑器</div>
+<div class="tab" data-tab="optimizer" onclick="switchTab('optimizer')">⚡ 优化建议</div>
+<div class="tab" data-tab="estimator" onclick="switchTab('estimator')">📊 Token 估算</div>
+</div>
+<div class="container">
+<div id="tab-templates">
+<div class="search-bar">
+<input type="text" id="searchInput" placeholder="🔍 搜索模板..." oninput="filterTemplates()">
+<select id="categoryFilter" onchange="filterTemplates()"><option value="">全部分类</option><option value="coding">编程开发</option><option value="writing">写作创作</option><option value="analysis">数据分析</option><option value="translate">翻译</option><option value="roleplay">角色扮演</option><option value="business">商业办公</option><option value="education">教育培训</option></select>
+</div>
+<div id="templateList"></div>
+</div>
+<div id="tab-editor" class="hidden">
+<div class="section"><div class="section-title"><span>✏️ 提示词编辑器</span><div class="btn-row"><button class="secondary" onclick="copyPrompt()">📋 复制</button><button class="secondary" onclick="clearEditor()">🗑️ 清空</button></div></div><div class="section-body">
+<div class="editor-area">
+<textarea id="promptEditor" placeholder="在此编写提示词...使用 {{变量名}} 定义可替换变量" oninput="updateVars();updateStats()"></textarea>
+</div>
+</div></div>
+<div class="section" id="varsSection"><div class="section-title">🏷️ 变量替换</div><div class="section-body"><div class="var-form" id="varForm"></div><div style="margin-top:8px"><button class="primary" onclick="applyVars()">🔄 应用变量</button></div></div></div>
+<div class="section"><div class="section-title">👀 预览</div><div class="section-body"><div class="preview-box" id="previewBox">编辑提示词后在此预览...</div></div></div>
+<div class="stats-bar" id="statsBar"></div>
+</div>
+<div id="tab-optimizer" class="hidden">
+<div class="section"><div class="section-title">⚡ 提示词优化建议</div><div class="section-body">
+<textarea id="optimizeInput" style="width:100%;min-height:120px;background:var(--bg);border:1px solid var(--border);border-radius:8px;padding:12px;color:var(--text);font-size:13px;line-height:1.6;resize:vertical;outline:none" placeholder="粘贴你的提示词，获取优化建议..." oninput="analyzePrompt()"></textarea>
+<div style="margin-top:8px"><button class="primary" onclick="analyzePrompt()">🔍 分析</button></div>
+<ul class="tips-list" id="tipsList" style="margin-top:12px"></ul>
+</div></div>
+</div>
+<div id="tab-estimator" class="hidden">
+<div class="section"><div class="section-title">📊 Token 估算器</div><div class="section-body">
+<textarea id="estimatorInput" style="width:100%;min-height:120px;background:var(--bg);border:1px solid var(--border);border-radius:8px;padding:12px;color:var(--text);font-size:13px;line-height:1.6;resize:vertical;outline:none" placeholder="粘贴文本以估算 token 数量..." oninput="estimateTokens()"></textarea>
+<div class="stats-bar" id="tokenStats" style="margin-top:8px"></div>
+<div style="margin-top:12px;font-size:12px;color:var(--text2)">
+<p>💡 估算说明：中文约 1 字 ≈ 1.5-2 tokens，英文约 1 词 ≈ 1.3 tokens。实际 token 数取决于具体的分词器（tokenizer）。</p>
+<p style="margin-top:4px">参考价格（每 1K tokens）：GPT-4o $0.005 | Claude Sonnet $0.003 | DeepSeek ¥0.001</p>
+</div>
+</div></div>
+</div>
+</div>
+<footer>PromptKit — AI 提示词工具箱 · 数据不离开浏览器 · 零网络请求</footer>
+<script>
+const TEMPLATES=[
+{id:1,name:'代码审查专家',cat:'coding',desc:'对代码进行全面审查，发现潜在问题',tags:['代码','审查','最佳实践'],prompt:'你是一位资深的代码审查专家。请审查以下代码，关注：\n\n1. **代码质量**：命名规范、代码结构、可读性\n2. **潜在 Bug**：边界条件、空值处理、类型安全\n3. **性能问题**：时间/空间复杂度、不必要的计算\n4. **安全风险**：注入攻击、敏感信息泄露\n5. **最佳实践**：设计模式、SOLID 原则\n\n请用中文回答，按严重程度排序（🔴 严重 → 🟡 建议 → 🟢 优点）。\n\n语言：{{语言}}\n代码：\n```{{语言}}\n{{代码}}\n```'},
+{id:2,name:'SQL 查询生成器',cat:'coding',desc:'根据自然语言描述生成 SQL 查询',tags:['SQL','数据库','查询'],prompt:'你是 SQL 专家。根据以下需求生成 SQL 查询语句。\n\n要求：\n- 使用 {{数据库类型}} 语法\n- 添加注释说明每步逻辑\n- 考虑性能优化（索引提示）\n- 处理 NULL 值\n\n表结构：\n{{表结构}}\n\n需求：{{需求描述}}'},
+{id:3,name:'技术文档撰写',cat:'writing',desc:'生成专业的技术文档',tags:['文档','API','技术写作'],prompt:'请为以下技术内容撰写清晰的文档：\n\n项目：{{项目名称}}\n技术栈：{{技术栈}}\n\n文档要求：\n1. 概述（简洁说明项目/功能）\n2. 快速开始（安装、配置、运行）\n3. API 参考（参数、返回值、示例）\n4. 常见问题\n5. 贡献指南\n\n风格：专业但友好，中文撰写，包含代码示例。'},
+{id:4,name:'文章润色助手',cat:'writing',desc:'优化文章的表达和结构',tags:['写作','润色','中文'],prompt:'请帮我润色以下文章：\n\n{{文章内容}}\n\n润色要求：\n1. 保持原意不变\n2. 优化语句流畅度\n3. 修正语法错误\n4. 增强逻辑连贯性\n5. 适当增加修辞手法\n\n目标风格：{{目标风格}}\n目标读者：{{目标读者}}'},
+{id:5,name:'数据分析报告',cat:'analysis',desc:'根据数据生成分析报告',tags:['数据分析','报告','可视化'],prompt:'请分析以下数据并生成报告：\n\n数据描述：{{数据描述}}\n数据内容：\n{{数据内容}}\n\n分析维度：\n1. **数据概览**：样本量、关键统计量\n2. **趋势分析**：时间趋势、季节性\n3. **异常检测**：离群值、异常模式\n4. **相关性分析**：变量间关系\n5. **结论与建议**：数据洞察、行动建议\n\n请使用中文，配合表格和关键数字。'},
+{id:6,name:'学术论文翻译',cat:'translate',desc:'专业学术论文中英互译',tags:['翻译','学术','论文'],prompt:'你是专业的学术翻译专家，精通中英双语。\n\n请翻译以下文本：\n{{原文}}\n\n翻译要求：\n- 源语言：{{源语言}}\n- 目标语言：{{目标语言}}\n- 保持学术用语的准确性\n- 专业术语提供原文对照\n- 保持段落结构\n- 如有不确定的翻译，用 [?] 标注'},
+{id:7,name:'AI 助手角色设定',cat:'roleplay',desc:'创建定制化 AI 助手角色',tags:['角色','人设','对话'],prompt:'请根据以下设定创建一个 AI 助手角色：\n\n角色名称：{{角色名称}}\n角色背景：{{角色背景}}\n专业领域：{{专业领域}}\n沟通风格：{{沟通风格}}\n\n请输出：\n1. 角色简介（50字以内）\n2. 系统提示词（完整 prompt）\n3. 对话示例（3 轮）\n4. 注意事项（边界和限制）'},
+{id:8,name:'会议纪要整理',cat:'business',desc:'从会议记录生成结构化纪要',tags:['会议','纪要','办公'],prompt:'请根据以下会议记录生成结构化纪要：\n\n会议名称：{{会议名称}}\n会议时间：{{会议时间}}\n参会人员：{{参会人员}}\n\n会议记录：\n{{会议记录}}\n\n请输出：\n1. 会议概要（3 句话以内）\n2. 讨论要点（分条列示）\n3. 决议事项（明确负责人和截止日期）\n4. 待办事项（TODO 清单）\n5. 下次会议安排'},
+{id:9,name:'面试题生成',cat:'education',desc:'根据岗位生成面试题',tags:['面试','题库','招聘'],prompt:'请为以下岗位生成面试题：\n\n岗位：{{岗位名称}}\n级别：{{级别}}\n技术栈：{{技术栈}}\n\n请生成：\n- 5 道基础知识题\n- 3 道编程/实操题\n- 2 道系统设计题\n- 2 道行为面试题\n\n每题附带参考答案要点和评分标准。'},
+{id:10,name:'正则表达式生成',cat:'coding',desc:'根据需求生成正则表达式',tags:['正则','Regex','工具'],prompt:'请根据以下需求生成正则表达式：\n\n需求：{{需求描述}}\n示例输入：\n{{示例输入}}\n期望匹配：\n{{期望匹配}}\n\n请输出：\n1. 正则表达式\n2. 逐段解释\n3. 匹配和不匹配的测试用例\n4. 常见语言（Python/JS/Go）的使用示例\n5. 注意事项和边界情况'},
+{id:11,name:'Prompt 优化器',cat:'coding',desc:'优化你的 AI 提示词',tags:['Prompt','优化','AI'],prompt:'请优化以下提示词：\n\n原始提示词：\n{{原始提示词}}\n\n优化方向：\n1. 明确角色和任务\n2. 添加具体约束\n3. 结构化输出格式\n4. 提供示例（few-shot）\n5. 添加边界条件\n\n请输出：\n- 优化后的完整提示词\n- 每处修改的说明\n- 预期效果对比'},
+{id:12,name:'周报生成器',cat:'business',desc:'从工作记录生成周报',tags:['周报','工作总结','办公'],prompt:'请根据以下工作记录生成本周周报：\n\n姓名：{{姓名}}\n部门：{{部门}}\n本周工作记录：\n{{工作记录}}\n\n请输出：\n1. 本周工作总结（3-5 条要点）\n2. 重点项目进展\n3. 遇到的问题及解决方案\n4. 下周工作计划\n5. 需要协调的事项\n\n风格：简洁专业，突出成果和数据。'}
+];
+let currentTab='templates';let selectedTemplate=null;
+function switchTab(tab){currentTab=tab;document.querySelectorAll('.tab').forEach(t=>t.classList.toggle('active',t.dataset.tab===tab));['templates','editor','optimizer','estimator'].forEach(t=>{const el=document.getElementById('tab-'+t);if(el)el.classList.toggle('hidden',t!==tab)})}
+function renderTemplates(list){const el=document.getElementById('templateList');el.innerHTML=list.map(t=>`<div class="prompt-card${selectedTemplate===t.id?' active':''}" onclick="selectTemplate(${t.id})"><div class="title">${t.name} <span class="badge">${catLabel(t.cat)}</span></div><div class="desc">${t.desc}</div><div class="tags">${t.tags.map(g=>`<span class="tag">${g}</span>`).join('')}</div></div>`).join('')}
+function catLabel(c){const m={coding:'编程开发',writing:'写作创作',analysis:'数据分析',translate:'翻译',roleplay:'角色扮演',business:'商业办公',education:'教育培训'};return m[c]||c}
+function filterTemplates(){const q=document.getElementById('searchInput').value.toLowerCase();const cat=document.getElementById('categoryFilter').value;let list=TEMPLATES;if(cat)list=list.filter(t=>t.cat===cat);if(q)list=list.filter(t=>t.name.toLowerCase().includes(q)||t.desc.toLowerCase().includes(q)||t.tags.some(g=>g.toLowerCase().includes(q)));renderTemplates(list)}
+function selectTemplate(id){selectedTemplate=id;const t=TEMPLATES.find(x=>x.id===id);if(!t)return;document.getElementById('promptEditor').value=t.prompt;updateVars();updateStats();switchTab('editor');filterTemplates()}
+function updateVars(){const text=document.getElementById('promptEditor').value;const vars=[...new Set(text.match(/\{\{([^}]+)\}\}/g)||[])].map(v=>v.slice(2,-2));const form=document.getElementById('varForm');const sec=document.getElementById('varsSection');if(vars.length===0){sec.classList.add('hidden');return}sec.classList.remove('hidden');form.innerHTML=vars.map(v=>`<div class="var-group"><label>{{${v}}}</label><input type="text" data-var="${v}" placeholder="输入 ${v}..."></div>`).join('')}
+function applyVars(){const text=document.getElementById('promptEditor').value;let result=text;document.querySelectorAll('#varForm input[data-var]').forEach(inp=>{const v=inp.dataset.var;const val=inp.value||`{{${v}}}`;result=result.replaceAll(`{{${v}}}`,val)});document.getElementById('previewBox').textContent=result}
+function updateStats(){const text=document.getElementById('promptEditor').value;const chars=text.length;const words=text.split(/\s+/).filter(Boolean).length;const cnChars=(text.match(/[\u4e00-\u9fff]/g)||[]).length;const lines=text.split('\n').length;const estTokens=Math.round(cnChars*1.8+(words-cnChars)*1.3);document.getElementById('statsBar').innerHTML=`<span>📝 ${chars} 字符</span><span>📄 ${lines} 行</span><span>🀄 ${cnChars} 中文字</span><span>🔤 ${words} 词</span><span>📊 ≈${estTokens} tokens</span>`}
+function copyPrompt(){const text=document.getElementById('previewBox').textContent||document.getElementById('promptEditor').value;navigator.clipboard.writeText(text).then(()=>showToast('已复制'))}
+function clearEditor(){document.getElementById('promptEditor').value='';document.getElementById('varForm').innerHTML='';document.getElementById('previewBox').textContent='';document.getElementById('varsSection').classList.add('hidden');updateStats()}
+function analyzePrompt(){const text=document.getElementById('optimizeInput').value.trim();if(!text){document.getElementById('tipsList').innerHTML='';return}
+const tips=[];if(!text.includes('你是')&&!text.includes('You are')&&!text.includes('角色')&&!text.includes('role'))tips.push({icon:'🎭',text:'缺少角色设定：建议开头明确 AI 的角色身份，如"你是一位资深的..."'});
+if(text.length<50)tips.push({icon:'📏',text:'提示词过短：更详细的描述通常能获得更好的结果'});
+if(!text.includes('1.')&&!text.includes('- ')&&!text.includes('•')&&!text.includes('步骤'))tips.push({icon:'📋',text:'建议使用有序列表（1. 2. 3.）来结构化你的需求'});
+if(!text.includes('示例')&&!text.includes('例如')&&!text.includes('example')&&!text.includes('e.g.'))tips.push({icon:'💡',text:'缺少示例：添加 1-2 个示例（few-shot）可以显著提高输出质量'});
+if(!text.includes('格式')&&!text.includes('输出')&&!text.includes('format')&&!text.includes('JSON')&&!text.includes('Markdown'))tips.push({icon:'📦',text:'未指定输出格式：明确期望的输出格式（表格/JSON/Markdown/列表等）'});
+if(!text.includes('注意')&&!text.includes('不要')&&!text.includes('避免')&&!text.includes('constraint'))tips.push({icon:'⚠️',text:'缺少约束条件：添加"不要..."或"注意..."可以帮助避免常见问题'});
+if(text.length>200&&!text.includes('\n\n'))tips.push({icon:'📑',text:'长文本建议用空行分段，提高可读性'});
+if(!text.includes('{{')&&text.match(/\{[^{]/))tips.push({icon:'🔧',text:'检测到可能的模板变量：如果需要变量替换，使用 {{变量名}} 格式'});
+const hasQuestion=text.includes('?')||text.includes('？');if(!hasQuestion&&text.length>100)tips.push({icon:'❓',text:'建议在末尾添加具体问题，引导 AI 给出针对性回答'});
+if(tips.length===0)tips.push({icon:'✅',text:'提示词结构良好！考虑添加更多具体约束或示例来进一步优化。'});
+document.getElementById('tipsList').innerHTML=tips.map(t=>`<li><span class="tip-icon">${t.icon}</span><span>${t.text}</span></li>`).join('')}
+function estimateTokens(){const text=document.getElementById('estimatorInput').value;const chars=text.length;const cnChars=(text.match(/[\u4e00-\u9fff]/g)||[]).length;const enWords=text.replace(/[\u4e00-\u9fff]/g,'').split(/\s+/).filter(Boolean).length;const estTokens=Math.round(cnChars*1.8+enWords*1.3);const cost={gpt4o:(estTokens/1000*0.005).toFixed(4),claude:(estTokens/1000*0.003).toFixed(4),deepseek:(estTokens/1000*0.001).toFixed(4)};
+document.getElementById('tokenStats').innerHTML=`<span>📊 ≈${estTokens} tokens</span><span>🀄 ${cnChars} 中文字</span><span>🔤 ${enWords} 英文词</span><span>💰 GPT-4o: $${cost.gpt4o}</span><span>💰 Claude: $${cost.claude}</span><span>💰 DeepSeek: ¥${cost.deepseek}</span>`}
+function showToast(msg){const t=document.createElement('div');t.textContent=msg;t.style.cssText='position:fixed;bottom:20px;left:50%;transform:translateX(-50%);background:var(--accent);color:#fff;padding:8px 16px;border-radius:6px;font-size:13px;z-index:9999';document.body.appendChild(t);setTimeout(()=>t.remove(),1500)}
+renderTemplates(TEMPLATES);
+</script>
+</body>
+</html>
